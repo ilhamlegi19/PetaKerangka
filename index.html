@@ -39,6 +39,17 @@ dialog{max-height:92%;overflow:auto}
 #warn{background:#b3261e;color:#fff;padding:8px 12px}
 .it{border-bottom:1px solid var(--line);padding:8px 0}.it span{display:block;color:var(--mute)}.it button{margin:6px 6px 0 0}
 h3{margin:14px 0 2px;font-size:15px}
+@media (min-width:900px) and (pointer:fine){
+body{display:grid;grid-template:auto auto 1fr/190px 1fr}
+header{grid-area:1/1/2/3;border-bottom:1px solid var(--line)}
+#warn{grid-area:2/1/3/3}
+footer{grid-area:3/1/4/2;flex-direction:column;flex-wrap:nowrap;align-items:stretch;overflow:auto;border-right:1px solid var(--line)}
+footer button{flex:0 0 auto;text-align:left}
+footer::after{content:"Tab: cabang\A Enter: sejajar\A F2: ubah\A Delete: hapus\A Ctrl+Z: urungkan\A Ctrl+S: simpan";white-space:pre;color:var(--mute);margin-top:12px}
+#view{grid-area:3/2/4/3}
+button{padding:7px 12px;cursor:pointer}
+dialog{margin:auto;border-radius:12px}
+}
 </style></head><body>
 <header><b>Peta Konsep</b><button id="keep" class="main">Simpan</button><button id="past">Riwayat</button><button id="undo">Urungkan</button><button id="fit">Pas layar</button><button id="io">Teks</button><button id="exp">Unduh file</button><button id="dir"></button><button id="line"></button><button id="tidy">Rapikan</button></header>
 <div id="warn" role="alert" hidden>Penyimpanan penuh atau diblokir. Perubahan terakhir belum tersimpan.</div>
@@ -49,7 +60,7 @@ h3{margin:14px 0 2px;font-size:15px}
 </footer>
 <dialog id="dlg"><div id="dt"></div><textarea id="ta" rows="4"></textarea><textarea id="note" rows="3" placeholder="Catatan atau detail (opsional)"></textarea><img id="prev" alt="Gambar contoh" hidden><div class="row" id="pics"><button id="pick">Pilih gambar</button><button id="drop">Hapus gambar</button></div><input type="file" id="file" accept="image/*" hidden>
 <div class="row"><button id="no">Batal</button><button id="ok" class="main">Simpan</button></div></dialog>
-<dialog id="past-d"><div class="row"><button id="shut">Tutup</button></div><h3>Versi tersimpan</h3><div id="vers"></div><h3>Jejak pembuatan konsep ini</h3><div id="logs"></div></dialog>
+<dialog id="past-d"><div class="row"><button id="shut">Tutup</button></div><h3>Versi tersimpan</h3><div id="vers"></div><h3>Jejak pembuatan konsep ini</h3><div class="row"><button id="wipe">Hapus semua jejak</button></div><div id="logs"></div></dialog>
 <dialog id="ex"><div id="exmsg">Unduh seluruh peta. PDF dan gambar sama seperti tampilan di layar (cabang yang dilipat tetap terlipat). Markdown hanya teks.</div><div class="row"><button id="pdf" class="main">PDF</button><button id="png">Gambar PNG</button><button id="md">Markdown</button></div><div class="row"><button id="exno">Tutup</button></div></dialog>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
 <script>
@@ -169,7 +180,8 @@ async function list(){const box=$('vers');let all;try{all=await idb('readonly',s
  all.reverse().forEach(v=>{const d=el('div','',box);d.className='it';el('b',v.name,d);el('span',when(v.id),d);
   el('button','Buka',d).onclick=()=>{snap();map=sel=JSON.parse(v.data);$('past-d').close();change('Membuka versi "'+v.name+'"');$('fit').onclick()};
   const h=el('button','Hapus',d);h.onclick=async()=>{if(h.textContent==='Hapus'){h.textContent='Ketuk lagi untuk menghapus';return}try{await idb('readwrite',st=>st.delete(v.id))}catch(e){}list()}})}
-$('past').onclick=()=>{const b=$('logs');b.textContent=map.log?'':'Belum ada jejak.';(map.log||[]).slice().reverse().forEach(([t,m])=>{const d=el('div',m,b);d.className='it';el('span',when(t),d)});$('past-d').showModal();list()};
+$('past').onclick=()=>{$('wipe').textContent='Hapus semua jejak';$('wipe').disabled=!(map.log&&map.log.length);const b=$('logs');b.textContent=map.log?'':'Belum ada jejak.';(map.log||[]).slice().reverse().forEach(([t,m])=>{const d=el('div',m,b);d.className='it';el('span',when(t),d)});$('past-d').showModal();list()};
+$('wipe').onclick=()=>{const w=$('wipe');if(w.textContent==='Hapus semua jejak'){w.textContent='Ketuk lagi untuk menghapus';return}delete map.log;save();$('logs').textContent='Belum ada jejak.';w.textContent='Hapus semua jejak';w.disabled=true};
 $('shut').onclick=()=>$('past-d').close();
 const HEAD='Dokumen ini adalah rancangan konsep sebagai dasar pembuatan aplikasi Android (APK). Nomor menunjukkan hirarki: 1.1 adalah turunan dari 1.';
 const items=()=>{const out=[];const walk=(n,num,d)=>{out.push({n,num,d});n.c.forEach((k,i)=>walk(k,num?num+'.'+(i+1):String(i+1),d+1))};walk(map,'',0);return out};
@@ -204,5 +216,8 @@ async function give(ext,make){const m=$('exmsg'),name=fname()+'.'+ext;try{const 
 }catch(e){m.textContent='File belum tersimpan. Coba tekan lagi.'}}
 $('exp').onclick=()=>{$('exmsg').textContent='Unduh seluruh peta. PDF dan gambar sama seperti tampilan di layar (cabang yang dilipat tetap terlipat). Markdown hanya teks.';$('ex').showModal()};
 $('pdf').onclick=()=>give('pdf',toPdf);$('png').onclick=()=>give('png',toPng);$('md').onclick=()=>give('md',toMd);$('exno').onclick=()=>$('ex').close();
+addEventListener('keydown',e=>{if(document.querySelector('dialog[open]'))return;const k=e.key.toLowerCase(),c=e.ctrlKey||e.metaKey;
+ let id=c?{z:'undo',s:'keep'}[k]:null;if(!c&&e.target===document.body)id={tab:e.shiftKey?null:'child',enter:'sib',f2:'edit',delete:'del'}[k];
+ if(id){e.preventDefault();$(id).click()}});
 draw();document.fonts&&document.fonts.ready.then(draw);
 </script></body></html>
