@@ -1,0 +1,208 @@
+<!doctype html>
+<html lang="id"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Peta Konsep</title>
+<meta name="claude:search" content="Aplikasi peta konsep atau mind map untuk HP. Pengguna membuat kotak judul, menambah cabang fitur dan opsi bertingkat, melipat cabang, menggeser dan memperbesar kanvas, serta menyalin kerangkanya sebagai teks.">
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@500;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light;--bg:#eef1f6;--dot:#c5ccda;--card:#fff;--ink:#17203a;--mute:#66708a;--line:#98a3bd;--acc:#3d4fd9;--on:#fff;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]){color-scheme:dark;--bg:#141927;--dot:#2c344a;--card:#20273a;--ink:#e9ecf6;--mute:#9aa4be;--line:#566184;--acc:#8c9bff;--on:#10142a}}
+:root[data-theme=dark]{color-scheme:dark;--bg:#141927;--dot:#2c344a;--card:#20273a;--ink:#e9ecf6;--mute:#9aa4be;--line:#566184;--acc:#8c9bff;--on:#10142a}
+*{box-sizing:border-box}
+html,body{height:100%;margin:0;overflow:hidden}
+body{background:var(--bg);color:var(--ink);font:14px/1.35 'Bricolage Grotesque',system-ui,sans-serif;display:flex;flex-direction:column}
+header,footer{display:flex;gap:6px;padding:8px;background:var(--card);flex-wrap:wrap;align-items:center}
+header b{flex:1;font-size:17px}
+button{font:inherit;color:var(--ink);background:var(--bg);border:0;border-radius:8px;padding:10px 12px}
+button.main{background:var(--acc);color:var(--on)}
+button:disabled{opacity:.4}
+footer button{flex:1 0 28%}
+#view{flex:1;position:relative;overflow:hidden;touch-action:none;background:radial-gradient(var(--dot) 1px,transparent 1.5px) 0 0/22px 22px}
+#world{position:absolute;left:0;top:0;transform-origin:0 0}
+svg{position:absolute;overflow:visible;fill:none;stroke:var(--line);stroke-width:2}
+.n{position:absolute;width:150px;min-height:44px;padding:11px 12px;background:var(--card);border:2px solid var(--line);border-radius:10px;overflow-wrap:anywhere;cursor:pointer;text-align:left}
+.n.root{background:var(--acc);color:var(--on);border-color:var(--acc);font-weight:700;font-size:16px}
+.n.sel{border-color:var(--ink);box-shadow:0 0 0 3px var(--acc)}
+.n small{display:block;color:var(--mute);margin-top:3px}
+.n.root small{color:var(--on)}
+dialog{width:100%;max-width:520px;margin:0 auto auto;border:0;border-radius:0 0 18px 18px;background:var(--card);color:var(--ink);padding:calc(14px + env(safe-area-inset-top,0px)) 14px 14px}
+dialog::backdrop{background:#0006}
+#dt{font-weight:700;font-size:16px;margin-bottom:8px}
+textarea{display:block;width:100%;font:17px/1.45 system-ui,sans-serif;background:var(--bg);color:var(--ink);border:2px solid var(--line);border-radius:10px;padding:12px;resize:vertical}
+textarea:focus{outline:0;border-color:var(--acc)}
+#note{margin-top:8px}
+.row{display:flex;gap:8px;margin-top:10px}.row button{flex:1;padding:14px}
+.n img{display:block;width:100%;border-radius:6px;margin-top:6px;pointer-events:none}
+dialog{max-height:92%;overflow:auto}
+#prev{display:block;max-width:100%;max-height:30vh;margin:8px auto 0;border-radius:8px}
+#prev[hidden],#pics[hidden]{display:none}
+#warn{background:#b3261e;color:#fff;padding:8px 12px}
+.it{border-bottom:1px solid var(--line);padding:8px 0}.it span{display:block;color:var(--mute)}.it button{margin:6px 6px 0 0}
+h3{margin:14px 0 2px;font-size:15px}
+</style></head><body>
+<header><b>Peta Konsep</b><button id="keep" class="main">Simpan</button><button id="past">Riwayat</button><button id="undo">Urungkan</button><button id="fit">Pas layar</button><button id="io">Teks</button><button id="exp">Unduh file</button><button id="dir"></button><button id="line"></button><button id="tidy">Rapikan</button></header>
+<div id="warn" role="alert" hidden>Penyimpanan penuh atau diblokir. Perubahan terakhir belum tersimpan.</div>
+<div id="view"><div id="world"></div></div>
+<footer>
+<button id="child" class="main">+ Cabang</button><button id="sib">+ Sejajar</button><button id="edit">Ubah</button>
+<button id="side">Arah cabang</button><button id="up">Urutan naik</button><button id="down">Urutan turun</button><button id="fold">Lipat</button><button id="del">Hapus</button><button id="new">Peta baru</button>
+</footer>
+<dialog id="dlg"><div id="dt"></div><textarea id="ta" rows="4"></textarea><textarea id="note" rows="3" placeholder="Catatan atau detail (opsional)"></textarea><img id="prev" alt="Gambar contoh" hidden><div class="row" id="pics"><button id="pick">Pilih gambar</button><button id="drop">Hapus gambar</button></div><input type="file" id="file" accept="image/*" hidden>
+<div class="row"><button id="no">Batal</button><button id="ok" class="main">Simpan</button></div></dialog>
+<dialog id="past-d"><div class="row"><button id="shut">Tutup</button></div><h3>Versi tersimpan</h3><div id="vers"></div><h3>Jejak pembuatan konsep ini</h3><div id="logs"></div></dialog>
+<dialog id="ex"><div id="exmsg">Unduh seluruh peta. PDF dan gambar sama seperti tampilan di layar (cabang yang dilipat tetap terlipat). Markdown hanya teks.</div><div class="row"><button id="pdf" class="main">PDF</button><button id="png">Gambar PNG</button><button id="md">Markdown</button></div><div class="row"><button id="exno">Tutup</button></div></dialog>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<script>
+const $=id=>document.getElementById(id),KEY='petakonsep';
+const node=(t,c=[])=>({t,c});
+let map=node('Judul konsep',[node('Fitur 1',[node('Opsi A'),node('Opsi B')]),node('Fitur 2',[node('Opsi C')])]);
+try{const s=JSON.parse(localStorage.getItem(KEY));if(s&&s.t)map=s}catch(e){}
+let sel=map,hist=[],x=20,y=20,z=1,box={};
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(map));$('warn').hidden=true}catch(e){$('warn').hidden=false}};
+const snap=()=>{hist.push(JSON.stringify(map));if(hist.length>20)hist.shift()};
+const parentOf=(n,p=map)=>p.c.includes(n)?p:p.c.map(k=>parentOf(n,k)).find(Boolean);
+const move=()=>$('world').style.transform=`translate(${x}px,${y}px) scale(${z})`;
+const DIR={R:'kanan',B:'bawah',L:'kiri',T:'atas'},ORDER='RBLT';
+function draw(){
+ const w=$('world');w.innerHTML='';
+ const svg=document.createElementNS('http://www.w3.org/2000/svg','svg');w.append(svg);
+ const dir=map.dir||'R';
+ const make=n=>{const b=document.createElement('button');b.className='n'+(n===map?' root':'')+(n===sel?' sel':'');b.textContent=n.t;
+  const small=t=>{const s=document.createElement('small');s.textContent=t;b.append(s)};
+  if(n.note)small(n.note);if(n.img){const m=new Image();m.src=n.img;m.alt='';m.style.aspectRatio=n.ir;b.append(m)}if(n.f&&n.c.length)small(n.c.length+' cabang dilipat');
+  b.onclick=e=>{if(e.detail===0){sel=n;draw()}};b.node=n;w.append(b);n.el=b;
+  if(!n.f)n.c.forEach(make)};
+ make(map);
+ const kids=n=>n.f?[]:n.c;
+ const lay=(n,inh)=>{const h=n.el.offsetHeight,g={R:[],L:[],B:[],T:[]};n._x=n._y=0;n._s=inh;
+  const r={x1:0,y1:0,x2:150,y2:h,all:[n]};
+  kids(n).forEach(k=>{const sd=k.side||inh;g[sd].push(lay(k,sd))});
+  for(const sd of 'RLBT'){const list=g[sd];if(!list.length)continue;
+   const hz=sd==='R'||sd==='L',base={...r},len=q=>hz?q.y2-q.y1:q.x2-q.x1;
+   let at=(hz?h/2:75)-(list.reduce((t,q)=>t+len(q),0)+16*(list.length-1))/2;
+   list.forEach(q=>{const ox=sd==='R'?base.x2+48-q.x1:sd==='L'?base.x1-48-q.x2:at-q.x1,oy=sd==='B'?base.y2+48-q.y1:sd==='T'?base.y1-48-q.y2:at-q.y1;
+    q.all.forEach(m=>{m._x+=ox;m._y+=oy;r.all.push(m)});at+=len(q)+16;
+    r.x1=Math.min(r.x1,q.x1+ox);r.y1=Math.min(r.y1,q.y1+oy);r.x2=Math.max(r.x2,q.x2+ox);r.y2=Math.max(r.y2,q.y2+oy)})}
+  return r};
+ lay(map,dir);
+ box={x1:1e9,y1:1e9,x2:-1e9,y2:-1e9};
+ const set=(n,ox,oy)=>{ox+=n.dx||0;oy+=n.dy||0;n.X=n._x+ox;n.Y=n._y+oy;
+  n.el.style.left=n.X+'px';n.el.style.top=n.Y+'px';
+  box.x1=Math.min(box.x1,n.X);box.y1=Math.min(box.y1,n.Y);box.x2=Math.max(box.x2,n.X+150);box.y2=Math.max(box.y2,n.Y+n.el.offsetHeight);
+  kids(n).forEach(k=>set(k,ox,oy))};
+ set(map,0,0);
+ const link=n=>kids(n).forEach(k=>{const p=document.createElementNS(svg.namespaceURI,'path'),h=n.el.offsetHeight,kh=k.el.offsetHeight;
+  let sd=k._s;
+  if(k.dx||k.dy){const gx=Math.abs(k.X-n.X)-150,gy=k.Y>n.Y?k.Y-n.Y-h:n.Y-k.Y-kh;sd=gx>=gy?(k.X>n.X?'R':'L'):(k.Y>n.Y?'B':'T')}
+  const hz=sd==='R'||sd==='L';
+  const a=hz?n.X+(sd==='R'?150:0):n.X+75,c=hz?k.X+(sd==='R'?0:150):k.X+75;
+  const b=hz?n.Y+h/2:n.Y+(sd==='B'?h:0),d=hz?k.Y+kh/2:k.Y+(sd==='B'?0:kh);
+  const mx=(a+c)/2,my=(b+d)/2;
+  p.setAttribute('d',map.elbow?(hz?`M${a} ${b}H${mx}V${d}H${c}`:`M${a} ${b}V${my}H${c}V${d}`):(hz?`M${a} ${b}C${mx} ${b} ${mx} ${d} ${c} ${d}`:`M${a} ${b}C${a} ${my} ${c} ${my} ${c} ${d}`));
+  svg.append(p);link(k)});
+ link(map);move();
+ const p=sel===map?null:parentOf(sel),i=p?p.c.indexOf(sel):0;
+ $('sib').disabled=$('del').disabled=!p;$('up').disabled=!p||i===0;$('down').disabled=!p||i===p.c.length-1;
+ $('fold').disabled=!sel.c.length;$('fold').textContent=sel.f?'Buka':'Lipat';$('undo').disabled=!hist.length;
+ $('dir').textContent='Semua: ke '+DIR[dir];$('side').disabled=!p;$('side').textContent=p?'Arah: '+DIR[sel._s||dir]:'Arah cabang';$('line').textContent=map.elbow?'Bentuk: siku':'Bentuk: lengkung';
+}
+function show(n){const v=$('view'),l=n.X*z+x,t=n.Y*z+y;
+ if(l<8||l+150*z>v.clientWidth-8)x+=v.clientWidth/2-(l+75*z);
+ if(t<8||t+50*z>v.clientHeight-8)y+=v.clientHeight/2-t;move()}
+function change(msg){if(msg)record(msg);save();draw();show(sel)}
+let done=null,pic=null;
+function showPic(){$('prev').hidden=!pic;if(pic)$('prev').src=pic.src;$('drop').disabled=!pic}
+$('pick').onclick=()=>$('file').click();
+$('drop').onclick=()=>{pic=null;showPic()};
+$('file').onchange=e=>{const f=e.target.files[0];e.target.value='';if(!f)return;const r=new FileReader();
+ r.onload=()=>{const m=new Image();m.onload=()=>{const k=Math.min(1,640/Math.max(m.width,m.height)),c=document.createElement('canvas');c.width=Math.round(m.width*k)||1;c.height=Math.round(m.height*k)||1;
+  const g=c.getContext('2d');g.fillStyle='#fff';g.fillRect(0,0,c.width,c.height);g.drawImage(m,0,0,c.width,c.height);pic={src:c.toDataURL('image/jpeg',.7),r:c.width+'/'+c.height};showPic()};
+  m.onerror=()=>{$('dt').textContent='Gambar tidak bisa dibaca. Coba file JPG atau PNG.'};m.src=r.result};
+ r.readAsDataURL(f)};
+function ask(title,val,ok,label='Simpan',note){$('dt').textContent=title;$('ta').value=val;$('note').hidden=note===undefined;$('note').value=note||'';$('ok').textContent=label;done=ok;pic=null;$('prev').hidden=$('pics').hidden=true;$('dlg').showModal();$('ta').focus()}
+$('no').onclick=()=>$('dlg').close();
+$('ok').onclick=()=>{const v=$('ta').value;$('dlg').close();done(v,$('note').value.trim())};
+function add(p){ask('Isi kotak baru (satu baris = satu kotak)','',v=>{const l=v.split('\n').map(s=>s.trim()).filter(Boolean);if(!l.length)return;snap();const k=l.map(t=>node(t));p.c.push(...k);p.f=false;sel=l.length>1?p:k[0];change('Menambah '+l.join(', ')+' di bawah "'+p.t+'"')},'Tambah')}
+$('child').onclick=()=>add(sel);
+$('sib').onclick=()=>add(parentOf(sel));
+const edit=()=>{ask('Ubah kotak',sel.t,(v,m)=>{if(!v.trim())return;snap();sel.t=v.trim();sel.note=m||undefined;sel.img=pic?pic.src:undefined;sel.ir=pic?pic.r:undefined;change('Mengubah "'+sel.t+'"')},'Simpan',sel.note||'');
+ pic=sel.img?{src:sel.img,r:sel.ir}:null;$('pics').hidden=false;showPic()};
+$('edit').onclick=edit;
+const reorder=s=>{snap();const c=parentOf(sel).c,i=c.indexOf(sel);[c[i],c[i+s]]=[c[i+s],c[i]];change('Menukar urutan "'+sel.t+'"')};
+$('up').onclick=()=>reorder(-1);$('down').onclick=()=>reorder(1);
+const reset=n=>{delete n.dx;delete n.dy;n.c.forEach(reset)};
+$('tidy').onclick=()=>{snap();reset(map);change();$('fit').onclick()};
+$('dir').onclick=()=>{snap();map.dir=ORDER[(ORDER.indexOf(map.dir||'R')+1)%4];const clear=n=>{delete n.side;n.c.forEach(clear)};clear(map);reset(map);change();$('fit').onclick()};
+$('side').onclick=()=>{snap();sel.side=ORDER[(ORDER.indexOf(sel._s)+1)%4];reset(sel);change('Memindah arah "'+sel.t+'"')};
+$('line').onclick=()=>{snap();map.elbow=!map.elbow;change()};
+$('fold').onclick=()=>{snap();sel.f=!sel.f;change()};
+$('del').onclick=()=>{snap();const p=parentOf(sel);p.c.splice(p.c.indexOf(sel),1);const t=sel.t;sel=p;change('Menghapus "'+t+'"')};
+$('new').onclick=()=>ask('Judul peta baru (peta lama bisa dikembalikan dengan Urungkan selama aplikasi terbuka)','',v=>{snap();map=sel=node(v.trim()||'Judul konsep');x=y=20;z=1;change('Membuat peta "'+map.t+'"')},'Buat');
+const clean=(k,v)=>k==='el'||k==='X'||k==='Y'||k[0]==='_'?undefined:v;
+const plain=JSON.stringify;JSON.stringify=(o,r,s)=>plain(o,r||clean,s);
+$('undo').onclick=()=>{const log=map.log;map=sel=JSON.parse(hist.pop());map.log=log;change('Mengurungkan perubahan')};
+const outline=(n,d=0)=>'  '.repeat(d)+'- '+n.t+(n.note?' ('+n.note.replace(/\n/g,' ')+')':'')+'\n'+n.c.map(k=>outline(k,d+1)).join('');
+$('io').onclick=()=>ask('Kerangka peta. Salin untuk cadangan atau dibagikan.',outline(map),async v=>{try{await navigator.clipboard.writeText(v)}catch(e){ask('Tidak bisa menyalin otomatis. Tekan lama lalu salin.',v,()=>{},'Selesai')}},'Salin');
+$('fit').onclick=()=>{const v=$('view'),w=box.x2-box.x1,h=box.y2-box.y1;z=Math.min(1,(v.clientWidth-24)/w,(v.clientHeight-24)/h);x=(v.clientWidth-w*z)/2-box.x1*z;y=(v.clientHeight-h*z)/2-box.y1*z;move()};
+const pts=new Map();let moved=0,hit=null,drag=false,last=0,sx=0,sy=0;const v=$('view');
+const zoom=(f,cx,cy)=>{const n=Math.min(2,Math.max(.2,z*f));x=cx-(cx-x)*n/z;y=cy-(cy-y)*n/z;z=n;move()};
+v.onpointerdown=e=>{if(!pts.size){moved=0;drag=false;const el=e.target.closest('.n');hit=el&&el.node;sx=e.clientX;sy=e.clientY}else hit=null;pts.set(e.pointerId,e);v.setPointerCapture(e.pointerId)};
+v.onpointermove=e=>{const o=pts.get(e.pointerId);if(!o)return;const dx=e.clientX-o.clientX,dy=e.clientY-o.clientY;moved+=Math.abs(dx)+Math.abs(dy);
+ if(pts.size===2){const q=[...pts.values()].find(p=>p!==o),r=v.getBoundingClientRect();
+  zoom(Math.hypot(e.clientX-q.clientX,e.clientY-q.clientY)/(Math.hypot(o.clientX-q.clientX,o.clientY-q.clientY)||1),(e.clientX+q.clientX)/2-r.left,(e.clientY+q.clientY)/2-r.top);x+=dx/2;y+=dy/2}
+ else if(hit){if(moved>=8){if(!drag){drag=true;snap();sel=hit;hit.dx=(hit.dx||0)+(e.clientX-sx)/z;hit.dy=(hit.dy||0)+(e.clientY-sy)/z}else{hit.dx+=dx/z;hit.dy+=dy/z}draw()}}
+ else{x+=dx;y+=dy}pts.set(e.pointerId,e);move()};
+v.onpointerup=e=>{pts.delete(e.pointerId);if(pts.size||!hit)return;
+ if(drag){record('Menggeser "'+hit.t+'"');save();draw();return}
+ if(moved<8){const twice=sel===hit&&Date.now()-last<350;last=Date.now();sel=hit;draw();if(twice)setTimeout(edit,30)}};
+v.onpointercancel=e=>pts.delete(e.pointerId);
+v.onwheel=e=>{e.preventDefault();const r=v.getBoundingClientRect();zoom(e.deltaY<0?1.1:.9,e.clientX-r.left,e.clientY-r.top)};
+const record=m=>{(map.log=map.log||[]).push([Date.now(),m.slice(0,140)]);if(map.log.length>100)map.log.shift()};
+const when=t=>new Date(t).toLocaleString('id-ID',{dateStyle:'medium',timeStyle:'short'});
+const idb=(mode,run)=>new Promise((ok,no)=>{const o=indexedDB.open('petakonsep',1);o.onupgradeneeded=()=>o.result.createObjectStore('v',{keyPath:'id'});o.onerror=()=>no(o.error);
+ o.onsuccess=()=>{const tx=o.result.transaction('v',mode),q=run(tx.objectStore('v'));tx.oncomplete=()=>{o.result.close();ok(q.result)};tx.onerror=tx.onabort=()=>no(tx.error)}});
+const el=(tag,text,box)=>{const e=document.createElement(tag);e.textContent=text;box.append(e);return e};
+$('keep').onclick=()=>ask('Simpan sebagai versi. Beri nama:',map.t,async v=>{const name=v.trim()||map.t;record('Menyimpan versi "'+name+'"');save();draw();
+ try{await idb('readwrite',st=>st.put({id:Date.now(),name,data:JSON.stringify(map)}));$('keep').textContent='Tersimpan';setTimeout(()=>$('keep').textContent='Simpan',1500)}catch(e){$('warn').hidden=false}});
+async function list(){const box=$('vers');let all;try{all=await idb('readonly',st=>st.getAll())}catch(e){box.textContent='Versi tersimpan tidak bisa dibaca.';return}
+ box.textContent=all.length?'':'Belum ada. Tekan Simpan untuk membuat versi pertama.';
+ all.reverse().forEach(v=>{const d=el('div','',box);d.className='it';el('b',v.name,d);el('span',when(v.id),d);
+  el('button','Buka',d).onclick=()=>{snap();map=sel=JSON.parse(v.data);$('past-d').close();change('Membuka versi "'+v.name+'"');$('fit').onclick()};
+  const h=el('button','Hapus',d);h.onclick=async()=>{if(h.textContent==='Hapus'){h.textContent='Ketuk lagi untuk menghapus';return}try{await idb('readwrite',st=>st.delete(v.id))}catch(e){}list()}})}
+$('past').onclick=()=>{const b=$('logs');b.textContent=map.log?'':'Belum ada jejak.';(map.log||[]).slice().reverse().forEach(([t,m])=>{const d=el('div',m,b);d.className='it';el('span',when(t),d)});$('past-d').showModal();list()};
+$('shut').onclick=()=>$('past-d').close();
+const HEAD='Dokumen ini adalah rancangan konsep sebagai dasar pembuatan aplikasi Android (APK). Nomor menunjukkan hirarki: 1.1 adalah turunan dari 1.';
+const items=()=>{const out=[];const walk=(n,num,d)=>{out.push({n,num,d});n.c.forEach((k,i)=>walk(k,num?num+'.'+(i+1):String(i+1),d+1))};walk(map,'',0);return out};
+const fname=()=>(map.t.replace(/[^\w\- ]+/g,'').trim().slice(0,50)||'peta-konsep');
+const toMd=()=>'# '+map.t+'\n\n'+HEAD+'\n\n'+items().map(({n,num,d})=>(d?'#'.repeat(Math.min(d+1,6))+' '+num+' '+n.t.replace(/\n/g,' ')+'\n\n':'')+(n.note?n.note+'\n\n':'')+(n.img?'_Ada gambar contoh, lihat versi PDF atau PNG._\n\n':'')).join('');
+function snapMap(){const nodes=items().map(i=>i.n).filter(n=>n.el&&n.el.isConnected),pad=24;
+ const w=box.x2-box.x1+pad*2,h=box.y2-box.y1+pad*2,k=Math.min(2,8000/Math.max(w,h),Math.sqrt(16e6/(w*h)));
+ const c=document.createElement('canvas');c.width=Math.ceil(w*k);c.height=Math.ceil(h*k);const g=c.getContext('2d'),css=getComputedStyle(document.body);
+ g.fillStyle=css.backgroundColor;g.fillRect(0,0,c.width,c.height);g.scale(k,k);g.translate(pad-box.x1,pad-box.y1);
+ const svg=$('world').querySelector('svg');g.strokeStyle=getComputedStyle(svg).stroke;g.lineWidth=2;svg.querySelectorAll('path').forEach(p=>g.stroke(new Path2D(p.getAttribute('d'))));
+ nodes.forEach(n=>{const e=n.el,had=e.classList.contains('sel');e.classList.remove('sel');
+  const st=getComputedStyle(e),o=e.getBoundingClientRect(),r=document.createRange();
+  g.fillStyle=st.backgroundColor;g.strokeStyle=st.borderTopColor;g.beginPath();g.roundRect(n.X+1,n.Y+1,e.offsetWidth-2,e.offsetHeight-2,9);g.fill();g.stroke();
+  const walk=el=>el.childNodes.forEach(t=>{if(t.nodeName==='IMG'){const a=t.getBoundingClientRect();g.drawImage(t,n.X+(a.left-o.left)/z,n.Y+(a.top-o.top)/z,a.width/z,a.height/z);return}
+   if(t.nodeType!==3)return walk(t);
+   const f=getComputedStyle(el),lines=[];let at=0;
+   for(const ch of t.data){r.setStart(t,at);at+=ch.length;r.setEnd(t,at);const a=r.getClientRects()[0];if(!a||!a.width)continue;
+    const L=lines[lines.length-1];if(L&&Math.abs(L.top-a.top)<a.height/2)L.s+=ch;else lines.push({top:a.top,left:a.left,h:a.height,s:ch})}
+   g.font=f.fontWeight+' '+f.fontSize+' '+f.fontFamily;g.fillStyle=f.color;g.textBaseline='middle';
+   lines.forEach(L=>g.fillText(L.s,n.X+(L.left-o.left)/z,n.Y+(L.top-o.top+L.h/2)/z))});
+  walk(e);if(had)e.classList.add('sel')});
+ return {c,w,h}}
+const toPng=()=>new Promise((ok,no)=>snapMap().c.toBlob(b=>b?ok(b):no(),'image/png'));
+function toPdf(){const {c,w,h}=snapMap(),k=Math.min(1,14000/Math.max(w,h)),W=w*k,H=h*k;
+ const d=new jspdf.jsPDF({unit:'pt',format:[W,H],orientation:W>H?'l':'p'});d.addImage(c.toDataURL('image/png'),'PNG',0,0,W,H,undefined,'FAST');return d.output('blob')}
+async function give(ext,make){const m=$('exmsg'),name=fname()+'.'+ext;try{const data=await make(),blob=data instanceof Blob?data:new Blob([data],{type:'text/markdown'});
+ const cap=window.Capacitor;
+ if(cap&&cap.isNativePlatform()){const {Filesystem,Share}=cap.Plugins;
+  const b64=await new Promise((ok,no)=>{const r=new FileReader();r.onload=()=>ok(r.result.split(',')[1]);r.onerror=no;r.readAsDataURL(blob)});
+  const f=await Filesystem.writeFile({path:name,data:b64,directory:'CACHE'});await Share.share({title:name,files:[f.uri]});m.textContent='File siap. Pilih tempat menyimpannya.'}
+ else{const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),10000);m.textContent='File '+ext.toUpperCase()+' diunduh.'}
+}catch(e){m.textContent='File belum tersimpan. Coba tekan lagi.'}}
+$('exp').onclick=()=>{$('exmsg').textContent='Unduh seluruh peta. PDF dan gambar sama seperti tampilan di layar (cabang yang dilipat tetap terlipat). Markdown hanya teks.';$('ex').showModal()};
+$('pdf').onclick=()=>give('pdf',toPdf);$('png').onclick=()=>give('png',toPng);$('md').onclick=()=>give('md',toMd);$('exno').onclick=()=>$('ex').close();
+draw();document.fonts&&document.fonts.ready.then(draw);
+</script></body></html>
